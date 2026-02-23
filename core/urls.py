@@ -1,4 +1,6 @@
 from django.urls import path
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from .views.auth import RegisterView
 
 from .views.customers import CustomersListCreateView
 from .views.devices import DevicesListCreateView, DeviceDetailView
@@ -32,4 +34,8 @@ urlpatterns = [
         DeviceTelemetryStatsView.as_view(),
         name="device-telemetry-stats",
     ),
+# Auth (JWT)
+    path("auth/register/", RegisterView.as_view(), name="auth-register"),
+    path("auth/login/", TokenObtainPairView.as_view(), name="auth-login"),
+    path("auth/refresh/", TokenRefreshView.as_view(), name="auth-refresh"),
 ]

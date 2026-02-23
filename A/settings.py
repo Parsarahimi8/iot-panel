@@ -116,13 +116,35 @@ USE_TZ = True
 
 
 # Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = 'static/'
 REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "DEFAULT_PAGINATION_CLASS": "core.pagination.DefaultPagination",
+    "PAGE_SIZE": 20,
 }
 SPECTACULAR_SETTINGS = {
-    "TITLE": "IoT API",
+    "TITLE": "IoT Panel API",
+    "DESCRIPTION": (
+        "REST API for managing Customers, Devices, and Telemetry ingestion.\n\n"
+        "Key features:\n"
+        "- Device filtering (customer_id, device_type, is_active)\n"
+        "- Telemetry ingest updates device.last_seen\n"
+        "- Telemetry list & statistics with optional start_date/end_date\n"
+        "- Pagination support across list endpoints\n"
+    ),
     "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+
+    # چون تمام endpointهای API شما زیر /api هستند:
+    "SCHEMA_PATH_PREFIX": r"/api",
+
+    # request/response schemas جدا و تمیزتر
+    "COMPONENT_SPLIT_REQUEST": True,
+
+    "TAGS": [
+        {"name": "Customers", "description": "Customer management endpoints"},
+        {"name": "Devices", "description": "Device management endpoints"},
+        {"name": "Telemetry", "description": "Telemetry ingestion, list and statistics"},
+    ],
 }

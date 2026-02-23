@@ -10,11 +10,12 @@ from ..serializers import TelemetryCreateSerializer, TelemetryReadSerializer
 from ..schema import TELEMETRY_RANGE_PARAMS, EXAMPLE_TELEMETRY_SUBMIT
 from ..services import parse_to_aware_datetime
 from django.db.models import Min, Max, Avg
+from django.shortcuts import get_object_or_404
 
 class TelemetrySubmitView(generics.CreateAPIView):
     """
     Exact endpoint (per task):
-      - POST /api/telemetry/
+      - POST /api/devices/{id}/telemetry/
     Business rule:
       - after saving telemetry, update device.last_seen
     """
@@ -31,15 +32,16 @@ class TelemetrySubmitView(generics.CreateAPIView):
         examples=[EXAMPLE_TELEMETRY_SUBMIT],
     )
     def post(self, request, *args, **kwargs):
-        resp = super().post(request, *args, **kwargs)
-
-        # super().post has saved instance; we can re-fetch from serializer for last_seen update
-        # cleaner: override perform_create to update last_seen reliably
-        return resp
+        return super().post(request, *args, **kwargs)
 
     def perform_create(self, serializer):
-        telemetry = serializer.save()
-        device = telemetry.device
+        # device comes from URL: /api/devices/<pk>/telemetry/
+        device = get_object_or_404(Device, pk=self.kwargs["pk"])
+
+        # Save telemetry and attach device from URL
+        telemetry = serializer.save(device=device)
+
+        # Update last_seen
         device.last_seen = timezone.now()
         device.save(update_fields=["last_seen"])
 
@@ -63,8 +65,7 @@ class DeviceTelemetryListView(generics.ListAPIView):
         return super().get(request, *args, **kwargs)
 
     def get_queryset(self):
-        device_id = self.kwargs["id"]
-
+        device_id = self.kwargs["pk"]
         try:
             device = Device.objects.get(pk=device_id)
         except Device.DoesNotExist:
@@ -95,10 +96,12 @@ class DeviceTelemetryListView(generics.ListAPIView):
 
         return qs
 
+
+
 class DeviceTelemetryStatsView(generics.GenericAPIView):
     """
     Part 6 endpoint (per task):
-      - GET /api/devices/{id}/telemetry/stats/?start_date=&end_date=
+      - GET /api/devices/{pk}/telemetry/stats/?start_date=&end_date=
     Returns:
       - min, max, avg per metric_name
     """
@@ -113,12 +116,9 @@ class DeviceTelemetryStatsView(generics.GenericAPIView):
         tags=["Telemetry"],
         parameters=TELEMETRY_RANGE_PARAMS,
     )
-    def get(self, request, id: int):
-        # device existence
-        try:
-            device = Device.objects.get(pk=id)
-        except Device.DoesNotExist:
-            return Response({"detail": "Device not found."}, status=status.HTTP_404_NOT_FOUND)
+    def get(self, request, pk, *args, **kwargs):
+        # device existence (get_object_or_404 returns 404 automatically)
+        device = get_object_or_404(Device, pk=pk)
 
         start_raw = request.query_params.get("start_date")
         end_raw = request.query_params.get("end_date")
@@ -126,6 +126,7 @@ class DeviceTelemetryStatsView(generics.GenericAPIView):
         start_dt = parse_to_aware_datetime(start_raw) if start_raw else None
         end_dt = parse_to_aware_datetime(end_raw) if end_raw else None
 
+        # invalid parse -> client error
         if (start_raw and start_dt is None) or (end_raw and end_dt is None):
             return Response(
                 {"detail": "Invalid date format. Use ISO datetime or YYYY-MM-DD."},

@@ -1,17 +1,16 @@
+# core/serializers.py  — جایگزین کامل بخش مربوط به telemetry
 from rest_framework import serializers
-from core.models import TelemetryData, Device
+from ..models import TelemetryData
 
 
 class TelemetryCreateSerializer(serializers.ModelSerializer):
-    device_id = serializers.PrimaryKeyRelatedField(
-        source="device",
-        queryset=Device.objects.all(),
-        write_only=True,
-    )
-
+    """
+    برای ارسال تلِمتری: device از URL تزریق می‌شود (serializer نباید device_id لازم بداند).
+    فقط metric_name و metric_value ورودی‌اند؛ id و timestamp readonly هستند.
+    """
     class Meta:
         model = TelemetryData
-        fields = ["id", "device_id", "timestamp", "metric_name", "metric_value"]
+        fields = ["id", "timestamp", "metric_name", "metric_value"]
         read_only_fields = ["id", "timestamp"]
 
     def validate_metric_name(self, value: str) -> str:
@@ -24,7 +23,9 @@ class TelemetryCreateSerializer(serializers.ModelSerializer):
 
 
 class TelemetryReadSerializer(serializers.ModelSerializer):
+    """
+    Serializer خواندنی برای لیست/نمایش تلِمتری — بدون device (در صورت نیاز می‌توان device را اضافه کرد).
+    """
     class Meta:
         model = TelemetryData
         fields = ["id", "timestamp", "metric_name", "metric_value"]
-

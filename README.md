@@ -26,8 +26,6 @@ Built with Django and Django REST Framework, documented with OpenAPI (Swagger), 
 - Django REST Framework (DRF)
 - drf-spectacular (OpenAPI / Swagger)
 - django-filter
-- SQLite (default database)
-
 ---
 
 # 📂 Project Structure
